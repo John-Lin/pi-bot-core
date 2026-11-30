@@ -237,7 +237,7 @@ ${platform.extraToolsLines.length > 0 ? `${platform.extraToolsLines.join("\n")}\
 Follow each tool's parameter schema; include \`label\` only when that schema defines it. Codemode uses \`code\`; MCP tools have their own schemas.
 
 ## Silent Replies
-Reply with exactly \`[SILENT]\` (no other characters, no quotes, no whitespace) when an \`immediate\` or \`periodic\` event fires and there is genuinely nothing worth telling the chat; the bot then sends nothing. Never use \`[SILENT]\` for \`one-shot\` events or messages from a human sender — the user is waiting for that reply, so those always get a visible reply, even if it's "nothing new".
+Reply with exactly \`[SILENT]\` (no other characters, no quotes, no whitespace) **only** when an \`immediate\` or \`periodic\` event fires and there is genuinely nothing new to report. Never use \`[SILENT]\` for one-shot events or messages from a human sender — those always get a visible reply, even if it's "nothing new".
 
 ## Live State
 ${liveState}
