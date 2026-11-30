@@ -349,7 +349,7 @@ describe("buildBaseSystemPrompt", () => {
 		expect(p).not.toContain('Each tool requires a "label" parameter');
 	});
 
-	test("Silent Replies section: allows [SILENT] for every scheduled event type and forbids it for human senders", () => {
+	test("Silent Replies section: allows [SILENT] for immediate and periodic events and forbids it for one-shot events and human senders", () => {
 		const p = buildBaseSystemPrompt(baseInput);
 		const start = p.indexOf("## Silent Replies");
 		const end = p.indexOf("## ", start + 1);
@@ -358,13 +358,12 @@ describe("buildBaseSystemPrompt", () => {
 		// Exact-token requirement.
 		expect(section).toContain("`[SILENT]`");
 		expect(section).toContain("(no other characters, no quotes, no whitespace)");
-		// Allowed scope: every scheduled event type.
-		expect(section).toContain("when a scheduled event fires (`immediate`, `one-shot`, or `periodic`)");
+		// Allowed scope: immediate and periodic events.
+		expect(section).toContain("when an `immediate` or `periodic` event fires");
 		expect(section).toContain("genuinely nothing worth telling the chat");
 		expect(section).not.toContain("**only** when a `periodic` event fires");
-		expect(section).not.toContain("one-shot events, immediate events");
-		// Human senders always get a visible reply.
-		expect(section).toContain("Never use `[SILENT]` for messages from a human sender");
+		// One-shot events and human senders always get a visible reply.
+		expect(section).toContain("Never use `[SILENT]` for `one-shot` events or messages from a human sender");
 		expect(section).toContain('always get a visible reply, even if it\'s "nothing new"');
 	});
 
