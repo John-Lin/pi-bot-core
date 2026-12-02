@@ -349,7 +349,7 @@ describe("buildBaseSystemPrompt", () => {
 		expect(p).not.toContain('Each tool requires a "label" parameter');
 	});
 
-	test("Silent Replies section: scopes [SILENT] to periodic events only and forbids it for human senders", () => {
+	test("Silent Replies section: scopes [SILENT] to immediate and periodic events and forbids it for one-shot events and human senders", () => {
 		const p = buildBaseSystemPrompt(baseInput);
 		const start = p.indexOf("## Silent Replies");
 		const end = p.indexOf("## ", start + 1);
@@ -359,10 +359,10 @@ describe("buildBaseSystemPrompt", () => {
 		expect(section).toContain("`[SILENT]`");
 		expect(section).toContain("(no other characters, no quotes, no whitespace)");
 		// Allowed scope.
-		expect(section).toContain("`periodic` event");
+		expect(section).toContain("**only** when an `immediate` or `periodic` event fires");
+		expect(section).not.toContain("immediate events");
 		// Disallowed scopes enumerated.
 		expect(section).toContain("one-shot events");
-		expect(section).toContain("immediate events");
 		expect(section).toContain("messages from a human sender");
 		expect(section).toContain('always get a visible reply, even if it\'s "nothing new"');
 	});

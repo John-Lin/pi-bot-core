@@ -100,6 +100,7 @@ Also re-exported from `pi-bot-core`. `buildBaseSystemPrompt(input: BaseSystemPro
 - Pass `WORKSPACE_GUEST_ROOT` from `pi-bot-core/vm-sandbox` as `workspacePath`.
 - Pass the same `writableWorkspaceContent` boolean used in `VMSandboxOptions` so the prompt reflects actual guest mount permissions.
 - Put per-turn values only in `liveStateLines`. `buildBaseSystemPrompt` places `## Live State` at the end so the prompt prefix stays stable for prompt caching across turns.
+- The `## Silent Replies` section tells the model to reply with exactly `[SILENT]` when an `immediate` or `periodic` event has nothing new to report. It instructs the model to reply normally to one-shot events and messages from a human sender. The prompt does not control delivery: a consumer that supports silent event replies suppresses an event reply that is exactly `[SILENT]` after trimming outer whitespace.
 
 ## `pi-bot-core/telegraph`
 
