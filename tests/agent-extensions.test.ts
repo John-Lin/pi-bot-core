@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { TranscriptContext } from "@earendil-works/pi-ai";
+import { createFauxCore, fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
+import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
+import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import { join, relative } from "path";
@@ -94,6 +98,34 @@ describe("createBotAgentExtensions without MCP servers", () => {
 		expect(bot.session.extensionRunner.getCommand("mcp")).toBeUndefined();
 		expect(bot.notifications).toEqual([]);
 		expect(bot.extensionErrors).toEqual([]);
+	});
+
+	test("declares native tools in provider requests from new and reopened sessions", async () => {
+		writeFileSync(join(env.root, "auth.json"), JSON.stringify({
+			openai: { type: "api_key", key: "test-placeholder" },
+		}));
+		const path = join(env.cwd, "context.jsonl");
+		const tools = createBotTools(new HostExecutor());
+		const requests: TranscriptContext[] = [];
+		for (const prompts of [["First turn", "Second turn"], ["Reopened turn"]]) {
+			const bot = await start({ tools, sessionManager: SessionManager.open(path, env.cwd) });
+			const faux = createFauxCore({ provider: "openai" });
+			faux.setResponses(prompts.map(() => (context) => {
+				requests.push(structuredClone(context));
+				return fauxAssistantMessage("ok");
+			}));
+			bot.session.agent.streamFunction = faux.streamSimple;
+			for (const prompt of prompts) await bot.session.prompt(prompt);
+			await bot.shutdown();
+		}
+
+		expect(requests).toHaveLength(3);
+		for (const request of requests) {
+			expect(getCurrentTools(request.messages).map((tool) => tool.name).sort()).toEqual(
+				["bash", "codemode", "edit", "read", "write"],
+			);
+		}
+		expect(JSON.stringify(requests[2]?.messages.filter((message) => message.role === "user"))).toContain("First turn");
 	});
 
 	test("batches native tool calls from one codemode script", async () => {

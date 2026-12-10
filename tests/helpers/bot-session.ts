@@ -78,6 +78,7 @@ export async function createBotSession(env: IsolatedEnvironment, options: {
 	mcp?: BotMcpConfig;
 	tools?: AgentTool<any>[];
 	systemPrompt?: () => string;
+	sessionManager?: SessionManager;
 } = {}): Promise<BotSession> {
 	const tools = options.tools ?? [];
 	const runtime = createBotAgentExtensions({
@@ -93,7 +94,7 @@ export async function createBotSession(env: IsolatedEnvironment, options: {
 	const model = modelRuntime.getModel("openai", "gpt-5.4");
 	if (!model) throw new Error("Built-in test model is missing");
 	const agent = new Agent({
-		initialState: { model, systemPrompt: "", tools },
+		initialState: { model, systemPrompt: "" },
 		streamFn: () => {
 			throw new Error("Tests must not call a model");
 		},
@@ -116,7 +117,7 @@ export async function createBotSession(env: IsolatedEnvironment, options: {
 	await resourceLoader.reload();
 	const session = new AgentSession({
 		agent,
-		sessionManager: SessionManager.inMemory(env.cwd),
+		sessionManager: options.sessionManager ?? SessionManager.inMemory(env.cwd),
 		settingsManager,
 		cwd: env.cwd,
 		modelRuntime,
