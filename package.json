@@ -29,10 +29,10 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "@earendil-works/pi-agent-core": "^1.8.0",
-    "@earendil-works/pi-ai": "^1.8.0",
-    "@earendil-works/pi-coding-agent": "^1.8.0",
-    "@earendil-works/pi-mcp": "^1.8.0",
+    "@earendil-works/pi-agent-core": "^1.9.0",
+    "@earendil-works/pi-ai": "^1.9.0",
+    "@earendil-works/pi-coding-agent": "^1.9.0",
+    "@earendil-works/pi-mcp": "^1.9.0",
     "@types/bun": "latest",
     "@types/diff": "^7.0.2",
     "oxlint": "1.95.0",

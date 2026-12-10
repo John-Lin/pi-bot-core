@@ -137,12 +137,19 @@ class BotMcpTransportManager {
 	}
 }
 
-function addMcpServersToSystemPrompt(systemPrompt: string, mcpServers: string): string {
-	const section = `<mcp_servers>\n${mcpServers}\n</mcp_servers>`;
+function addToolDiscoveryToSystemPrompt(systemPrompt: string, sections: Record<string, string>): string {
+	const discovery = [];
+	for (const name of ["codemode", "mcp_servers"]) {
+		const content = sections[name];
+		if (content) discovery.push(`<${name}>\n${content}\n</${name}>`);
+	}
+	if (discovery.length === 0) return systemPrompt;
+
+	const section = `\n\n${discovery.join("\n\n")}`;
 	const liveStateHeading = "\n\n## Live State\n";
 	const liveStateIndex = systemPrompt.lastIndexOf(liveStateHeading);
-	if (liveStateIndex < 0) return `${systemPrompt}\n\n${section}`;
-	return `${systemPrompt.slice(0, liveStateIndex)}\n\n${section}${systemPrompt.slice(liveStateIndex)}`;
+	if (liveStateIndex < 0) return `${systemPrompt}${section}`;
+	return `${systemPrompt.slice(0, liveStateIndex)}${section}${systemPrompt.slice(liveStateIndex)}`;
 }
 
 /**
@@ -178,14 +185,10 @@ export function createBotAgentExtensions(options: BotAgentExtensionsOptions): Bo
 				hidden: true,
 				factory: (pi) => {
 					pi.on("before_agent_start", (event) => {
-						// A forced system prompt drops Pi's structured sections. Preserve the MCP
-						// server directory while keeping per-turn Live State at the end.
-						const systemPrompt = options.systemPrompt();
-						const mcpServers = event.systemPromptOptions.sections.mcp_servers;
+						// A forced system prompt drops Pi's structured sections. Keep only SDK tool
+						// discovery sections, leaving per-turn Live State at the end.
 						return {
-							systemPrompt: mcpServers
-								? addMcpServersToSystemPrompt(systemPrompt, mcpServers)
-								: systemPrompt,
+							systemPrompt: addToolDiscoveryToSystemPrompt(options.systemPrompt(), event.systemPromptOptions.sections),
 						};
 					});
 				},

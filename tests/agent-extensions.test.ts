@@ -69,6 +69,13 @@ function stdioServer(name: string, config: { env?: Record<string, string>; descr
 	};
 }
 
+function pendingStdioServer(name: string, description: string): BotMcpConfig {
+	return stdioServer(name, {
+		description,
+		env: { MCP_TEST_HANG_INITIALIZE: "1", MCP_TEST_LIFECYCLE_PATH: lifecyclePath(name) },
+	});
+}
+
 function beforeAgentStart(bot: BotSession) {
 	return bot.session.extensionRunner.emitBeforeAgentStart(
 		{ messageType: "user", prompt: "hi" },
@@ -138,7 +145,7 @@ describe("createBotAgentExtensions MCP prompt directory", () => {
 		const prefix = "Platform rules\n\n## Live State\nnot the trailing heading";
 		const liveState = "\n\n## Live State\nsender: alice";
 		const bot = await start({
-			mcp: stdioServer("fixture", { description: "Test host tools" }),
+			mcp: pendingStdioServer("fixture", "Test host tools"),
 			systemPrompt: () => `${prefix}${liveState}`,
 		});
 
@@ -154,7 +161,7 @@ describe("createBotAgentExtensions MCP prompt directory", () => {
 
 	test("appends the MCP server directory when the prompt has no Live State", async () => {
 		const bot = await start({
-			mcp: stdioServer("fixture", { description: "Test host tools" }),
+			mcp: pendingStdioServer("fixture", "Test host tools"),
 			systemPrompt: () => "Platform rules",
 		});
 
@@ -163,6 +170,42 @@ describe("createBotAgentExtensions MCP prompt directory", () => {
 		expect(prompt).toStartWith("Platform rules\n\n<mcp_servers>\n");
 		expect(prompt).toEndWith("</mcp_servers>");
 		expect(prompt).toContain("mcp__fixture");
+	});
+});
+
+describe("Pi SDK 1.9 Codemode discovery", () => {
+	test("preserves connected and pending MCP discovery before Live State", async () => {
+		const prefix = "Platform rules";
+		const liveState = "\n\n## Live State\nsender: alice";
+		const bot = await start({
+			mcp: { servers: [
+				...stdioServer("fixture", { description: "Connected host tools" }).servers,
+				...pendingStdioServer("pending", "Pending host tools").servers,
+			] },
+			systemPrompt: () => `${prefix}${liveState}`,
+		});
+		await waitFor(() => bot.session.getAllTools().some((tool) => tool.name === "mcp__fixture__echo_host"), "connected MCP tool");
+
+		const prompt = (await beforeAgentStart(bot)).systemPromptOptions.forceSystemPrompt!;
+
+		expect(prompt).toStartWith(`${prefix}\n\n<codemode>\n`);
+		expect(prompt).toEndWith(`</mcp_servers>${liveState}`);
+		const codemode = prompt.match(/<codemode>\n([\s\S]*?)\n<\/codemode>/)?.[1];
+		expect(codemode).toContain("mcp__fixture: Connected host tools");
+		const directory = prompt.match(/<mcp_servers>\n([\s\S]*?)\n<\/mcp_servers>/)?.[1];
+		expect(directory).toContain("mcp__pending (codemode): Pending host tools");
+		expect(directory).not.toContain("mcp__fixture");
+		expect(bot.extensionErrors).toEqual([]);
+	});
+
+	test("looks up an MCP tool signature with api()", async () => {
+		const bot = await start({ mcp: stdioServer("fixture") });
+
+		const outcome = await runCodemode(bot.session, 'return await api("mcp__fixture");');
+
+		expect(outcome.isError, outputText(outcome)).toBe(false);
+		expect(outputText(outcome)).toContain("tools.mcp__fixture__echo_host(args: { text: string })");
+		expect(bot.extensionErrors).toEqual([]);
 	});
 });
 
