@@ -68,6 +68,8 @@ See [VM sandbox reference](vm-sandbox.md) for host requirements and secret rules
 
 Create one `createBotAgentExtensions` runtime for each chat `AgentSession`. Disable Pi discovery on `DefaultResourceLoader` so the bot controls all extensions, skills, and prompts.
 
+**Migrating to Pi SDK 1.9:** Register native tools with `AgentSession` through `baseToolsOverride` and `initialActiveToolNames`. Remove `tools` from `Agent.initialState`. Preloading the same tools on the agent can suppress their initial transcript declaration, leaving them out of provider requests even though `getActiveToolNames()` lists them. Check the tool declarations on the first two turns of a new chat and on the first turn after reopening a saved chat.
+
 ```ts
 import {
 	AgentSession,
