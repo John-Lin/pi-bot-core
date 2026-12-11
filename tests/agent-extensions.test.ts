@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { TranscriptContext } from "@earendil-works/pi-ai";
 import { createFauxCore, fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
-import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
+import { getCurrentSystemPrompt, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from "fs";
 import { homedir } from "os";
@@ -121,6 +121,7 @@ describe("createBotAgentExtensions without MCP servers", () => {
 
 		expect(requests).toHaveLength(3);
 		for (const request of requests) {
+			expect(getCurrentSystemPrompt(request.messages)).toBe("Test prompt");
 			expect(getCurrentTools(request.messages).map((tool) => tool.name).sort()).toEqual(
 				["bash", "codemode", "edit", "read", "write"],
 			);
